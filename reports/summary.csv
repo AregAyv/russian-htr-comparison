@@ -1,0 +1,2 @@
+run,experiment,model,params_M,best_epoch,epochs,train_hours,epoch_seconds,device,seed,source,val_cer,val_cer_norm,val_wer,val_wer_norm,val_acc,test_in_cer,test_in_cer_norm,test_in_wer,test_in_wer_norm,test_in_acc,test_out_cer,test_out_cer_norm,test_out_wer,test_out_wer_norm,test_out_acc,img_per_s
+crnn_baseline,crnn_baseline,crnn,10.07,59,60,34.56,2073,Apple GPU (MPS),42,eval_best.json,0.092,0.0915,0.3682,0.3661,0.6266,0.1279,0.1276,0.5094,0.5076,0.4938,0.1467,0.1431,0.577,0.5604,0.3698,267

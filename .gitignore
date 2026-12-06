@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Training outputs: weights are large, logs are kept per machine
+runs/
+*.pt
+*.pth
+
+# Raw data and images (the dataset itself lives in the kagglehub cache)
+data_raw/
+*.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Kept on purpose (small text files, needed for identical splits on every machine):
+#   data/cyrillic_handwriting/*.csv, charset.txt, *_report.txt

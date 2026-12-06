@@ -1,0 +1,88 @@
+Source: /Users/aregayvazyan/.cache/kagglehub/datasets/constantinwerner/cyrillic-handwriting-dataset/versions/5
+train.tsv: 72286 records
+test.tsv: 1544 records
+
+Removed records:
+  empty label: 2
+      yob3873.png: ''
+      yob4721.png: ''
+  missing file: 0
+  broken image: 0
+
+Remaining: 73828 (train 72284, test 1544)
+Color modes: {'RGBA': 69840, 'RGB': 3988}
+
+Flagged records (kept, to be decided when merging):
+  yo: 625
+      aa1074.png: 'Мёртвое море.'
+      aa1135.png: 'партнёров'
+      aa1176.png: 'пойдёт'
+      aa1222.png: 'её'
+      aa1244.png: 'всё'
+      aa1315.png: 'идёт'
+      aa1334.png: 'подъём'
+      aa165.png: 'неучтённых).'
+  latin: 5
+      dem35055.png: 'ИhМ'
+      pe14330.png: 'компоненты x, y'
+      pe4578.png: 'R-эффективна'
+      yob1451.png: 'cержантам'
+      yob7356.png: 'http://biscuit-house.ru/'
+  rare_symbol: 13
+      das2048.png: 'бланк ответов № 2'
+      das6455.png: 'лист№2'
+      iu304.png: '«Подъезд»'
+      iu305.png: 'Подъезд»'
+      iu306.png: '«Подъезд»'
+      iu309.png: '«Подъезд»'
+      iu310.png: '«Подъезд»'
+      n133.png: '«Йодированный'
+
+Groups (prefixes) in train: 45
+    dem: 14147
+    yob: 10384
+    rc: 7808
+    pe: 5302
+    das: 4147
+    ab: 3364
+    ao: 3350
+    www: 2750
+    aa: 2570
+    dbx: 2157
+    ahh: 1918
+    que: 1315
+    as: 1160
+    ib: 1114
+    ae: 1054
+    aq: 811
+    auu: 752
+    ax: 699
+    ag: 663
+    dbs: 647
+    av: 536
+    az: 529
+    ay: 489
+    lk: 445
+    aw: 395
+    vb: 366
+    aqq: 357
+    mt: 328
+    ap: 298
+    iy: 293
+    af: 277
+    gf: 276
+    iu: 267
+    au: 237
+    it: 210
+    n: 209
+    ut: 169
+    at: 116
+    oo: 115
+    arr: 70
+    rr: 70
+    ann: 63
+    yt: 39
+    azz: 17
+    rcc: 1
+
+Characters found only in test: none

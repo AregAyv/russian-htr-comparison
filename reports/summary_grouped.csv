@@ -1,0 +1,2 @@
+experiment,model,params_M,n_seeds,seeds,val_cer_mean,val_cer_std,test_in_cer_mean,test_in_cer_std,test_out_cer_mean,test_out_cer_std,test_out_cer_norm_mean,test_out_cer_norm_std,val_wer_mean,val_wer_std,test_in_wer_mean,test_in_wer_std,test_out_wer_mean,test_out_wer_std,epochs_mean,epochs_std,train_hours_mean,train_hours_std,img_per_s_mean,img_per_s_std
+crnn_baseline,crnn,10.07,1,42,0.092,,0.1279,,0.1467,,0.1431,,0.3682,,0.5094,,0.577,,60.0,,34.56,,267.0,

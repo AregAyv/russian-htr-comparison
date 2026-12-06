@@ -1,0 +1,29 @@
+Loaded 73828 records from clean.csv
+Replaced ё -> е in 625 records, for example:
+      aa1074.png: 'Мёртвое море.' -> 'Мертвое море.'
+      aa1135.png: 'партнёров' -> 'партнеров'
+      aa1176.png: 'пойдёт' -> 'пойдет'
+      aa1222.png: 'её' -> 'ее'
+      aa1244.png: 'всё' -> 'все'
+      aa1315.png: 'идёт' -> 'идет'
+      aa1334.png: 'подъём' -> 'подъем'
+      aa165.png: 'неучтённых).' -> 'неучтенных).'
+      aa1763.png: '(чешский учёный)' -> '(чешский ученый)'
+      aa1847.png: 'сёстрах' -> 'сестрах'
+
+Split sizes:
+  train      58806  (81.4% of original train)
+  val         6647  (9.2% of original train)
+  test_in     6831  (9.5% of original train)
+  test_out    1544  (original test)
+
+Groups per split:
+  val: dbx(2157), ib(1114), aq(811), ag(663), aqq(357), mt(328), iy(293), af(277), gf(276), ut(169), oo(115), arr(70), azz(17)
+  test_in: que(1315), as(1160), ax(699), dbs(647), av(536), az(529), ay(489), lk(445), vb(366), it(210), n(209), at(116), rr(70), yt(39), rcc(1)
+  train: 17 groups, the largest: dem(14147), yob(10384), rc(7808), pe(5302), das(4147), ab(3364)
+
+Character set: 106 characters
+' !"%\'()+,-./0123456789:;=?R[]bcehioprstuxy«»АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюя№'
+Characters in val but not in train: none
+Characters in test_in but not in train: none
+Characters in test_out but not in train: none

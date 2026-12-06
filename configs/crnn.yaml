@@ -1,0 +1,23 @@
+# CRNN baseline: VGG-like CNN + 2-layer BiLSTM + CTC (Shi et al., 2015).
+# Run: python scripts/train.py --config configs/crnn.yaml [--seed 43]
+
+model: crnn
+model_args:
+  hidden: 256        # LSTM size per direction
+  dropout: 0.2
+
+# data
+height: 64           # images are resized to this height, aspect ratio kept
+max_width: 1024
+batch_size: 64
+
+# optimisation
+epochs: 40
+lr: 0.001            # peak learning rate
+weight_decay: 0.0001
+warmup_epochs: 1.0   # then cosine decay to lr * min_lr_ratio
+min_lr_ratio: 0.01
+patience: 10         # early stopping: epochs without val CER improvement
+                     # (the baseline had up to 4 such epochs in a row before improving again)
+
+seed: 42
