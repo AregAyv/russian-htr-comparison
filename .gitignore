@@ -9,6 +9,11 @@ runs/
 *.pt
 *.pth
 
+# Reports that are made again on every run (different on every machine)
+reports/data_check_*.png
+reports/summary*.csv
+reports/curves_*.png
+
 # Raw data and images (the dataset itself lives in the kagglehub cache)
 data_raw/
 *.zip
@@ -19,5 +24,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Kept on purpose (small text files, needed for identical splits on every machine):
-#   data/cyrillic_handwriting/*.csv, charset.txt, *_report.txt
+# Kept on purpose (made once, the same on every machine):
+#   data/cyrillic_handwriting/  clean.csv, splits.csv, charset.txt, *_report.txt
+#   reports/  report_*.txt, samples_*.png  (dataset overview from inspect_dataset.py)
