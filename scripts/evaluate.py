@@ -2,14 +2,16 @@ import json
 import sys
 from pathlib import Path
 
+import torch
 from torch import nn
 
+# The project root must be added to sys.path BEFORE importing from src
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.data import Charset, make_loader, resolve_image_root
 from src.device import device_name, pick_device
-from src.evaluation import evaluate, load_checkpoint, write_errors
+from src.evaluation import evaluate, load_checkpoint, measure_speed, write_errors
 from src.metrics import error_analysis
 from src.models import count_parameters
 
@@ -58,23 +60,29 @@ def main():
     if not ckpt.exists():
         sys.exit(f"Checkpoint not found: {ckpt}")
 
-   #Pick device between Nvidia/Mps/CPU
+    # Load the trained model. Charset and settings come from the checkpoint itself,
+    # so the model is used exactly as it was trained
     device = pick_device()
-    amp = device.type == "cuda" 
+    amp = device.type == "cuda"  # mixed precision only on NVIDIA GPUs, as in training
+
+    if device.type == "cuda":
+        torch.backends.cudnn.benchmark = True  # as in training
     model, charset, config, state = load_checkpoint(ckpt, device)
 
     print(f"Run: {run_dir}\nCheckpoint: {ckpt.name} (epoch {state['epoch']}), "
           f"model {state['model_name']}, {count_parameters(model) / 1e6:.2f}M parameters")
     print(f"Device: {device_name(device)}, mixed precision: {amp}")
 
-
+    # CTC loss is needed only to report the loss on each split
     image_root = resolve_image_root()
     criterion = nn.CTCLoss(blank=Charset.BLANK, zero_infinity=True)
 
+    # Same image preprocessing as in training (height and max width from the run's config)
     loader_kw = dict(batch_size=BATCH_SIZE, num_workers=NUM_WORKERS,
                      height=config.get("height", 64), max_width=config.get("max_width", 1024),
                      pin_memory=device.type == "cuda")
 
+    # Description of the model; metrics of every split are added below
     results = {
         "run": run,
         "checkpoint": "best",
@@ -85,7 +93,7 @@ def main():
         "mixed_precision": amp,
     }
 
-    #Evaluate on every split
+    # Evaluate on every split: metrics into results, wrong predictions into a text file
     analysis = {}
 
     print(f"\n{'split':9s} {'CER':>7s} {'CERnorm':>8s} {'WER':>7s} {'WERnorm':>8s} {'acc':>7s} "
@@ -94,6 +102,7 @@ def main():
     for split in SPLITS:
         loader = make_loader(DATA/"splits.csv", split, charset, image_root, **loader_kw)
         metrics, preds, refs = evaluate(model, loader, charset, criterion, device, amp)
+        metrics['img_per_s'] = measure_speed(model, loader, device, amp)
         results[split] = metrics
         write_errors(run_dir/f"eval_errors_{split}.txt", preds, refs)
 
@@ -113,7 +122,7 @@ def main():
 
     write_analysis(run_dir/"eval_analysis.txt", analysis)
 
-    # Save all results
+    # Save all results; summarize.py reads this file
     out = run_dir/"eval_best.json"
     out.write_text(json.dumps(results, indent=2), encoding="utf-8")
 

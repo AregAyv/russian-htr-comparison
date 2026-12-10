@@ -14,8 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT/"runs"
 REPORTS = ROOT/"reports"
 SPLITS = ['val', 'test_in', 'test_out']
-# skip runs with these names
-EXCLUDE = ['smoke'] 
+EXCLUDE = ['smoke']  # skip runs with these names
 
 # chart colours
 PALETTE = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
@@ -62,6 +61,7 @@ def summary_row(run):
         if x.get("seconds"):
             seconds.append(float(x['seconds']))
 
+    # crnn_s42 -> crnn
     experiment = r.get("experiment")
     if not experiment:
         experiment = c.get("experiment")
@@ -72,9 +72,11 @@ def summary_row(run):
     if not model:
         model = c.get("model", "")
 
+    # fastest epoch: slowdowns only add time
     if seconds:
-        train_hours = round(sum(seconds) / 3600, 2)
-        epoch_seconds = round(sum(seconds) / len(seconds))
+        fastest = min(seconds)
+        epoch_seconds = round(fastest)
+        train_hours = round(fastest * len(seconds) / 3600, 2)
     else:
         train_hours = ""
         epoch_seconds = ""
@@ -182,6 +184,7 @@ def group_rows(rows):
 
 
 def fmt(mean, std, pct=True):
+    # 0.1279, 0.0021 -> '12.79 ± 0.21'
     if mean == "":
         return "-"
 

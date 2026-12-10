@@ -14,6 +14,7 @@ import yaml
 from torch import nn
 from tqdm import tqdm
 
+# needed to import from src
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -246,8 +247,7 @@ def final_evaluation(run_dir, model, charset, criterion, args, device, amp, load
         write_errors(run_dir/f"errors_{split}.txt", preds, refs)
 
         print(f"  {split:9s} CER {metrics['cer']:.4f} (norm {metrics['cer_norm']:.4f}) "
-              f"| WER {metrics['wer']:.4f} | acc {metrics['acc']:.4f} "
-              f"| {metrics['img_per_s']:.0f} img/s")
+              f"| WER {metrics['wer']:.4f} | acc {metrics['acc']:.4f}")
 
     (run_dir/"results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
     print(f"Saved results to {run_dir}")
