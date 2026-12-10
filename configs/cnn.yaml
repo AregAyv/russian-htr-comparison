@@ -1,0 +1,25 @@
+# Fully convolutional baseline: the same CNN as CRNN, 1D convolutions instead of the BiLSTM.
+# Run: python scripts/train.py --config configs/cnn.yaml [--seed 43]
+
+model: cnn
+model_args:
+  hidden: 256        # channels of the 1D convolutions
+  layers: 8          # 1D conv blocks; each step sees 1 + 8 * 4 = 33 neighbours
+  kernel: 5
+  dropout: 0.2
+
+# data
+height: 64           # images are resized to this height, aspect ratio kept
+max_width: 1024
+batch_size: 64
+
+# optimisation
+epochs: 40
+lr: 0.001            # peak learning rate
+weight_decay: 0.0001
+warmup_epochs: 1.0   # then cosine decay to lr * min_lr_ratio
+min_lr_ratio: 0.01
+patience: 10         # early stopping: epochs without val CER improvement
+                     # (the baseline had up to 4 such epochs in a row before improving again)
+
+seed: 42

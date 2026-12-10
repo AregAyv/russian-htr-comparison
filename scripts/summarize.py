@@ -105,7 +105,8 @@ def summary_row(run):
             else:
                 row[f"{split}_{key}"] = round(value, 4)
 
-    speed = round(r.get("test_out", {}).get("img_per_s", 0))
+    # speed on test_in: same images for every model
+    speed = round(r.get("test_in", {}).get("img_per_s", 0))
     if speed:
         row['img_per_s'] = speed
     else:

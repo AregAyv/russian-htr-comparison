@@ -2,11 +2,59 @@ import torch
 from torch import nn
 
 
+# Convolutional part shared by all models: (B, 1, H, W) -> (B, 512, H/16, W/4)
+def conv_backbone():
+    return nn.Sequential(
+        # Conv layer with 3x3 Kernel and padding=1
+
+        #channels 1 -> 64, size -> H/2, W/2
+        nn.Conv2d(1, 64, kernel_size=3, padding=1, bias=False),
+        nn.BatchNorm2d(64),
+        nn.ReLU(inplace=True),
+        nn.MaxPool2d(2, 2),
+
+        # channels 64 -> 128, size -> H/4, W/4
+        nn.Conv2d(64, 128, kernel_size=3, padding=1, bias=False),
+        nn.BatchNorm2d(128),
+        nn.ReLU(inplace=True),
+        nn.MaxPool2d(2, 2),
+
+        # channels 128 -> 256, size -> H/8
+        nn.Conv2d(128, 256, kernel_size=3, padding=1, bias=False),
+        nn.BatchNorm2d(256),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(256, 256, kernel_size=3, padding=1, bias=False),
+        nn.BatchNorm2d(256),
+        nn.ReLU(inplace=True),
+        nn.MaxPool2d((2, 1), (2, 1)),
+
+        # channels 256 -> 512, size -> H/16
+        nn.Conv2d(256, 512, kernel_size=3, padding=1, bias=False),
+        nn.BatchNorm2d(512),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(512, 512, kernel_size=3, padding=1, bias=False),
+        nn.BatchNorm2d(512),
+        nn.ReLU(inplace=True),
+        nn.MaxPool2d((2, 1), (2, 1)),
+
+        # channels same, size same
+        nn.Conv2d(512, 512, kernel_size=3, padding=1, bias=False),
+        nn.BatchNorm2d(512),
+        nn.ReLU(inplace=True),
+    )
+
+
+# (B, 512, h, w) -> (B, w, 512 * h): one feature vector per column
+def columns(f):
+    b, c, h, w = f.shape
+    f = f.permute(0, 3, 1, 2)
+    return f.reshape(b, w, c * h)
+
+
 # CRNN (Shi et al., 2015): CNN -> 2-layer BiLSTM -> linear layer, trained with CTC.
 # Input (B, 1, H, W) -> logits (B, W/4, num_classes)
 class CRNN(nn.Module):
-    # width reduction factor
-    downsample = 4  
+    downsample = 4  # width reduction factor
 
     def __init__(self, num_classes, height=64, hidden=256, dropout=0.2):
         super().__init__()
@@ -14,44 +62,7 @@ class CRNN(nn.Module):
         if height % 16 != 0:
             raise ValueError("height must be divisible by 16")
 
-        self.cnn = nn.Sequential(
-            # Conv layer with 3x3 Kernel and padding=1
-
-            #channels 1 -> 64, size -> H/2, W/2
-            nn.Conv2d(1, 64, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(64),
-            nn.ReLU(inplace=True),
-            nn.MaxPool2d(2, 2),
-
-            # channels 64 -> 128, size -> H/4, W/4
-            nn.Conv2d(64, 128, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(128),
-            nn.ReLU(inplace=True),
-            nn.MaxPool2d(2, 2),
-
-            # channels 128 -> 256, size -> H/8
-            nn.Conv2d(128, 256, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(256),
-            nn.ReLU(inplace=True),
-            nn.Conv2d(256, 256, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(256),
-            nn.ReLU(inplace=True),
-            nn.MaxPool2d((2, 1), (2, 1)),
-
-            # channels 256 -> 512, size -> H/16
-            nn.Conv2d(256, 512, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(512),
-            nn.ReLU(inplace=True),
-            nn.Conv2d(512, 512, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(512),
-            nn.ReLU(inplace=True),
-            nn.MaxPool2d((2, 1), (2, 1)),
-
-            # channels same, size same
-            nn.Conv2d(512, 512, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(512),
-            nn.ReLU(inplace=True),
-        )
+        self.cnn = conv_backbone()
 
         # two Dense layers
         feat_h = height // 16
@@ -69,10 +80,7 @@ class CRNN(nn.Module):
 
     def forward(self, x):
         f = self.cnn(x)
-
-        b, c, h, w = f.shape
-        f = f.permute(0, 3, 1, 2)
-        f = f.reshape(b, w, c * h)
+        f = columns(f)
 
         f = self.proj(f)
         f = self.dropout(f)
@@ -85,8 +93,58 @@ class CRNN(nn.Module):
         return torch.clamp(widths // self.downsample, min=1)
 
 
+# Fully convolutional model: the same CNN, then 1D convolutions along the width
+# instead of the BiLSTM. Each step sees only its neighbours, no long context
+class CNN(nn.Module):
+    downsample = 4  # width reduction factor
+
+    def __init__(self, num_classes, height=64, hidden=256, layers=8, kernel=5, dropout=0.2):
+        super().__init__()
+
+        if height % 16 != 0:
+            raise ValueError("height must be divisible by 16")
+
+        self.cnn = conv_backbone()
+
+        # size 512 * 4 = 2048 -> 256
+        feat_h = height // 16
+        self.proj = nn.Linear(512 * feat_h, hidden)
+
+        # 1D conv blocks, size: 256
+        self.blocks = nn.ModuleList()
+        for _ in range(layers):
+            self.blocks.append(nn.Sequential(
+                nn.Conv1d(hidden, hidden, kernel_size=kernel, padding=kernel // 2, bias=False),
+                nn.BatchNorm1d(hidden),
+                nn.ReLU(inplace=True),
+                nn.Dropout(dropout),
+            ))
+
+        # size 256 -> 107
+        self.fc = nn.Linear(hidden, num_classes)
+
+    def forward(self, x):
+        f = self.cnn(x)
+        f = columns(f)
+        f = self.proj(f)
+
+        # Conv1d wants (B, channels, steps)
+        f = f.transpose(1, 2)
+
+        for block in self.blocks:
+            f = f + block(f)  
+
+        f = f.transpose(1, 2)
+
+        return self.fc(f)
+
+    def output_lengths(self, widths):
+        return torch.clamp(widths // self.downsample, min=1)
+
+
 MODELS = {
     "crnn": CRNN,
+    "cnn": CNN,
 }
 
 
