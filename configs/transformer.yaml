@@ -1,5 +1,6 @@
-# Transformer: the same CNN as CRNN, a Transformer encoder instead of the BiLSTM, CTC.
-# Run: python scripts/train.py --config configs/transformer.yaml [--seed 43]
+# Transformer with its own settings: lower learning rate and more epochs.
+# Same model as transformer.yaml; compare with it to see the effect of tuning.
+# Run: python scripts/train.py --config configs/transformer_tuned.yaml [--seed 43]
 
 model: transformer
 model_args:
@@ -15,8 +16,8 @@ max_width: 1024
 batch_size: 64
 
 # optimisation
-epochs: 40
-lr: 0.001            # peak learning rate
+epochs: 60
+lr: 0.0005           # peak learning rate (0.001 in the other configs)
 weight_decay: 0.0001
 warmup_epochs: 1.0   # then cosine decay to lr * min_lr_ratio
 min_lr_ratio: 0.01
