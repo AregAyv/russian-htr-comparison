@@ -1,6 +1,11 @@
 import json
+import os
 import sys
 from pathlib import Path
+
+# less GPU memory fragmentation, must be set before importing torch.
+# Without it 6 GB fill up and training gets ~10x slower on Windows
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "max_split_size_mb:128")
 
 import torch
 from torch import nn
