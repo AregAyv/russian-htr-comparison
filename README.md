@@ -7,21 +7,38 @@ handwritten Russian words and short phrases on the
 ## Project structure
 
 ```
-configs/        experiment settings, one YAML file per model
+configs/        experiment settings, one YAML file per experiment
 data/           prepared annotations: splits.csv, charset.txt and reports
                 (the images themselves stay in the kagglehub cache)
-reports/        dataset reports, summary tables and training curves
+reports/        dataset overview; summary tables and curves (made by summarize.py)
 runs/           one folder per training run (not in git: weights are large)
 scripts/        everything that is run from the command line
 src/            code imported by the scripts
   data.py         charset, image loading, augmentations, batching
-  models.py       model architectures
+  models.py       the three models
   metrics.py      CER, WER, accuracy and error analysis
-  evaluation.py   loss, decoding and evaluation shared by train.py and evaluate.py
+  evaluation.py   loss, decoding, evaluation and speed measurement
   device.py       picks CUDA / Apple GPU (MPS) / CPU
 ```
 
 All scripts are run **from the project root**.
+
+## Models
+
+All three models share the same convolutional part (VGG-like, image height
+64 -> 4, width / 4) and are trained with CTC loss. They differ only in how the
+sequence of image columns is processed, and have about the same size (~10M parameters).
+
+| model | after the CNN | context of one step | config |
+|---|---|---|---|
+| CRNN (Shi et al., 2015) | 2-layer bidirectional LSTM | whole line | `configs/crnn.yaml` |
+| CNN | 8 residual 1D convolution blocks | ~33 neighbouring steps | `configs/cnn.yaml` |
+| Transformer | 4-layer Transformer encoder + sin/cos positions | whole line | `configs/transformer.yaml` |
+
+All experiments use the same training settings (AdamW, lr 0.001, 1 warmup epoch,
+cosine decay, 40 epochs, batch 64). `configs/transformer_tuned.yaml` is the same
+Transformer with its own settings (lr 0.0005, 60 epochs), to check how much the
+Transformer gains from tuning.
 
 ## Setup
 
@@ -82,15 +99,16 @@ are found and the data pipeline works.
 
 ## Training
 
-All settings of an experiment are in its config file (`configs/crnn.yaml`).
+All settings of an experiment are in its config file.
 
 ```bash
-# one run, saved to runs/<config>_s<seed>, here runs/crnn_s42
+# one run, saved to runs/<config>_s<seed>, e.g. runs/crnn_s42
 python scripts/train.py --config configs/crnn.yaml
+python scripts/train.py --config configs/cnn.yaml
+python scripts/train.py --config configs/transformer.yaml
 
-# the same experiment with other seeds
+# the same experiment with another seed
 python scripts/train.py --config configs/crnn.yaml --seed 43
-python scripts/train.py --config configs/crnn.yaml --seed 44
 
 # quick smoke test (delete runs/smoke afterwards)
 python scripts/train.py --run-name smoke --epochs 1 --max-train-batches 20
@@ -105,7 +123,7 @@ Three seeds in one command:
 for s in 42 43 44; do python scripts/train.py --config configs/crnn.yaml --seed $s; done      # macOS / Linux
 ```
 ```powershell
-foreach ($s in 42,43,44) { python scripts/train.py --config configs/crnn.yaml --seed $s }     # Windows
+foreach ($s in 42,43,44) { python scripts/train.py --config configs/crnn.yaml --seed $s 2> runs\crnn_s${s}_err.txt }     # Windows
 ```
 
 Command-line options: `--config`, `--seed`, `--run-name`, `--resume`, and
@@ -116,6 +134,24 @@ Each run folder contains `config.json`, `history.csv` (one row per epoch),
 `best.pt` (best val CER), `last.pt` (for `--resume`) and `results.json`
 (metrics of `best.pt` on all splits).
 
+### Long runs on Windows
+
+- **Ctrl+C** stops a run; the last finished epoch is kept and `--resume` continues
+  from it. After a power cut or a crash `--resume` works the same way.
+- **Turn off QuickEdit** in PowerShell (right-click the title bar -> Properties ->
+  Options -> QuickEdit Mode). Otherwise a click in the window pauses the program.
+- **GPU memory.** `train.py` and `evaluate.py` set
+  `PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:128`, which keeps memory from
+  fragmenting. Also set NVIDIA Control Panel -> Manage 3D settings ->
+  *CUDA - Sysmem Fallback Policy* -> *Prefer No Sysmem Fallback*: when the 6 GB
+  are full, the driver otherwise moves data to normal RAM and training becomes ~10x slower.
+- **Close other programs** that use the GPU (browser, games, Telegram) during training.
+- **Windows Defender** can slow down reading the ~75 000 image files: add
+  `C:\Users\<name>\.cache\kagglehub` to its exclusions.
+- `2> runs\<name>_err.txt` sends the progress bar and any error to a file; the
+  epoch lines stay on the screen. (`2>&1` in Windows PowerShell 5.1 shows the
+  progress bar as red error messages.)
+
 ## Evaluation and results
 
 ```bash
@@ -124,12 +160,22 @@ python scripts/summarize.py             # all runs -> reports/summary*.csv and t
 ```
 
 `evaluate.py` writes to the run folder:
-- `eval_best.json` — all metrics;
+- `eval_best.json` — all metrics and model speed;
 - `eval_analysis.txt` — error types, most frequent confusions, CER by label length;
 - `eval_errors_<split>.txt` — examples of wrong predictions.
 
 `summarize.py` groups runs by experiment (`crnn_s42`, `crnn_s43`, ... -> `crnn`)
 and reports mean ± std over seeds.
+
+### Speed and training time
+
+- **img/s** — images per second of the model alone (no data loading), batch 64,
+  on test_in. Measured after a warm-up pass, best of 3 runs.
+- **training time** — fastest epoch x number of epochs. Slowdowns caused by other
+  programs or the GPU can only add time, so the fastest epoch is the model's real speed.
+
+Speed depends on the machine and its state, so compare models only with
+numbers measured in one session.
 
 ### Metrics
 
@@ -140,3 +186,14 @@ and reports mean ± std over seeds.
   (`30. 08. 2004` = `30.08.2004`), which the dataset annotates inconsistently.
 - **sub / del / ins** — CER split into substituted, missed and extra characters.
 - **CER by length** — for labels of 1–5, 6–10 and 11+ characters.
+
+### Results (CER, %)
+
+RTX 2060, mean ± std over seeds.
+
+| experiment | seeds | val | test_in | test_out |
+|---|---|---|---|---|
+| CRNN | 3 | **8.79 ± 0.20** | **11.77 ± 0.16** | **13.87 ± 0.21** |
+| Transformer, tuned | 1 | 9.87 | 13.35 | 17.07 |
+| Transformer | 1 | 11.26 | 14.74 | 18.97 |
+| CNN | 3 | 11.87 ± 0.17 | 15.47 ± 0.06 | 18.62 ± 0.10 |
