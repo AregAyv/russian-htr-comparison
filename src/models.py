@@ -1,3 +1,5 @@
+import math
+
 import torch
 from torch import nn
 
@@ -110,7 +112,7 @@ class CNN(nn.Module):
         feat_h = height // 16
         self.proj = nn.Linear(512 * feat_h, hidden)
 
-        # 1D conv blocks, size: 256
+        # 1D conv blocks, size stays 256
         self.blocks = nn.ModuleList()
         for _ in range(layers):
             self.blocks.append(nn.Sequential(
@@ -132,9 +134,67 @@ class CNN(nn.Module):
         f = f.transpose(1, 2)
 
         for block in self.blocks:
-            f = f + block(f)  
+            f = f + block(f)  # residual: easier to train deep stacks
 
         f = f.transpose(1, 2)
+
+        return self.fc(f)
+
+    def output_lengths(self, widths):
+        return torch.clamp(widths // self.downsample, min=1)
+
+
+def positional_encoding(max_len, dim):
+    position = torch.arange(max_len).unsqueeze(1)
+    freq = torch.exp(torch.arange(0, dim, 2) * (-math.log(10000.0) / dim))
+
+    pe = torch.zeros(max_len, dim)
+    pe[:, 0::2] = torch.sin(position * freq)
+    pe[:, 1::2] = torch.cos(position * freq)
+
+    return pe
+
+
+# Every step can look at all other steps at once (self-attention)
+class Transformer(nn.Module):
+    downsample = 4  # width reduction factor
+
+    def __init__(self, num_classes, height=64, hidden=256, layers=4, heads=4, ff=768,
+                 dropout=0.2, max_steps=512):
+        super().__init__()
+
+        if height % 16 != 0:
+            raise ValueError("height must be divisible by 16")
+
+        self.cnn = conv_backbone()
+
+        # size 512 * 4 = 2048 -> 256
+        feat_h = height // 16
+        self.proj = nn.Linear(512 * feat_h, hidden)
+
+        
+        self.register_buffer("pe", positional_encoding(max_steps, hidden), persistent=False)
+        self.dropout = nn.Dropout(dropout)
+
+        
+        layer = nn.TransformerEncoderLayer(hidden, heads, dim_feedforward=ff, dropout=dropout,
+                                           batch_first=True, norm_first=True)
+        self.encoder = nn.TransformerEncoder(layer, layers, norm=nn.LayerNorm(hidden),
+                                             enable_nested_tensor=False)
+
+        # size 256 -> 107
+        self.fc = nn.Linear(hidden, num_classes)
+
+    def forward(self, x):
+        f = self.cnn(x)
+        f = columns(f)
+        f = self.proj(f)
+
+        steps = f.shape[1]
+        f = f + self.pe[:steps]
+        f = self.dropout(f)
+
+        f = self.encoder(f)
 
         return self.fc(f)
 
@@ -145,6 +205,7 @@ class CNN(nn.Module):
 MODELS = {
     "crnn": CRNN,
     "cnn": CNN,
+    "transformer": Transformer,
 }
 
 
