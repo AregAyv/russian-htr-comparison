@@ -1,0 +1,5 @@
+experiment,model,params_M,n_seeds,seeds,val_cer_mean,val_cer_std,test_in_cer_mean,test_in_cer_std,test_out_cer_mean,test_out_cer_std,test_out_cer_norm_mean,test_out_cer_norm_std,val_wer_mean,val_wer_std,test_in_wer_mean,test_in_wer_std,test_out_wer_mean,test_out_wer_std,epochs_mean,epochs_std,train_hours_mean,train_hours_std,img_per_s_mean,img_per_s_std
+cnn,cnn,10.04,3,42 43 44,0.1187,0.0017,0.1547,0.0006,0.1862,0.0011,0.1831,0.001,0.457,0.0049,0.5925,0.0048,0.654,0.006,40.0,0.0,1.2033,0.0153,2304.6667,0.5774
+crnn,crnn,10.07,3,42 43 44,0.088,0.002,0.1177,0.0016,0.1387,0.0021,0.1355,0.002,0.3594,0.0031,0.4815,0.0073,0.535,0.0071,40.0,0.0,1.39,0.0173,2053.3333,6.6583
+transformer,transformer,10.05,1,42,0.1126,,0.1474,,0.1897,,0.187,,0.4363,,0.5685,,0.6549,,40.0,,1.28,,2254.0,
+transformer_tuned,transformer,10.05,1,42,0.0987,,0.1335,,0.1707,,0.168,,0.4004,,0.5276,,0.6178,,60.0,,1.97,,2257.0,
