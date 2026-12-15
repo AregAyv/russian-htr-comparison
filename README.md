@@ -187,13 +187,16 @@ numbers measured in one session.
 - **sub / del / ins** — CER split into substituted, missed and extra characters.
 - **CER by length** — for labels of 1–5, 6–10 and 11+ characters.
 
-### Results (CER, %)
+### Results
 
-RTX 2060, mean ± std over seeds.
+RTX 2060. CER in %, mean ± std over seeds; speed measured in one session.
 
-| experiment | seeds | val | test_in | test_out |
-|---|---|---|---|---|
-| CRNN | 3 | **8.79 ± 0.20** | **11.77 ± 0.16** | **13.87 ± 0.21** |
-| Transformer, tuned | 1 | 9.87 | 13.35 | 17.07 |
-| Transformer | 1 | 11.26 | 14.74 | 18.97 |
-| CNN | 3 | 11.87 ± 0.17 | 15.47 ± 0.06 | 18.62 ± 0.10 |
+| experiment | seeds | CER val | CER test_in | CER test_out | img/s | training time |
+|---|---|---|---|---|---|---|
+| CRNN | 3 | **8.80 ± 0.20** | **11.77 ± 0.16** | **13.87 ± 0.21** | 2054 | 1.4 h |
+| Transformer, tuned | 1 | 9.87 | 13.35 | 17.07 | 2257 | 2.0 h (60 epochs) |
+| Transformer | 1 | 11.26 | 14.74 | 18.97 | 2254 | 1.3 h |
+| CNN | 3 | 11.87 ± 0.17 | 15.46 ± 0.06 | 18.62 ± 0.11 | 2305 | 1.2 h |
+
+`python scripts/thesis_materials.py` makes the full results table, error-type and
+length charts, the most frequent confusions and example predictions in `reports/thesis/`.
